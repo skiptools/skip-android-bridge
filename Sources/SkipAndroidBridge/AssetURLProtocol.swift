@@ -3,6 +3,7 @@
 import Foundation
 import FoundationNetworking
 import AndroidAssetManager
+import jni // needed for AndroidAssetManager.init(env:peer:) on newer toolchains (#46)
 import AndroidLogging
 @preconcurrency import SwiftJNI
 

@@ -111,6 +111,17 @@ final class SkipAndroidBridgeSamplesTests: XCTestCase {
         XCTAssertEqual("skip.android.bridge.samples.module.test", try nativeAndroidContextPackageName())
     }
 
+    func testTemporaryDirectoryIsWritable() throws {
+        // The bootstrap points TMPDIR at the app's cache directory; Foundation's fallback, /data/local/tmp, is not writable
+        let path = try writeTemporaryFile(contents: "ABC")
+        #if SKIP
+        if isAndroid {
+            let cacheDir = ProcessInfo.processInfo.androidContext.getCacheDir().getAbsolutePath()
+            XCTAssertTrue(path.hasPrefix(cacheDir), "unexpected temporary file path: \(path)")
+        }
+        #endif
+    }
+
     func testLocalizedStringResource() throws {
         XCTAssertEqual(localizedStringResourceLiteralKey(), "literal")
         XCTAssertEqual(localizedStringResourceInterpolatedKey(), "interpolated %lld!")

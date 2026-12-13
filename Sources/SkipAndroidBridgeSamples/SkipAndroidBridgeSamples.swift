@@ -97,6 +97,13 @@ public func nativeAndroidContextPackageName() throws -> String? {
     #endif
 }
 
+/// Writes `contents` to a new file in `FileManager.default.temporaryDirectory` and returns its path.
+public func writeTemporaryFile(contents: String) throws -> String {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try contents.write(to: url, atomically: false, encoding: .utf8)
+    return url.path
+}
+
 @MainActor class MainActorClass {
     init() {
     }

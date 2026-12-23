@@ -128,7 +128,7 @@ open class AndroidBundle : Foundation.Bundle, @unchecked Sendable {
         if let moduleBundle = Self.registeredModuleBundle(forBundleName: url.lastPathComponent) {
             self.bundleAccess = BundleAccess(moduleBundle())
         } else {
-            self.bundleAccess = BundleAccess(url: url)
+            self.bundleAccess = Self.cachedBundleAccess(url: url)
         }
         #else
         // As with `init?(path:)`, return nil for missing paths on the host (matching Foundation) so the
@@ -184,6 +184,27 @@ open class AndroidBundle : Foundation.Bundle, @unchecked Sendable {
             self.bundleAccess = BundleAccess.main
         }
         super.init(path: Self.backingBundlePath())!
+    }
+
+    private static let urlBundlesLock = NSLock()
+    nonisolated(unsafe) private static var urlBundles: [URL: BundleAccess] = [:]
+
+    /// One Kotlin bundle per asset URL. The Kotlin bundle caches its parsed string tables on the instance, and
+    /// ``init?(url:)`` runs for every localized string, so a new bundle each time parses the whole table each time.
+    ///
+    /// Only `asset:` URLs are kept: the APK's assets cannot change while the process runs, so an entry never goes
+    /// stale, and there are only as many as the app has resource bundles. A `file:` bundle can be rewritten on
+    /// disk, so it gets a new Kotlin bundle every time.
+    private static func cachedBundleAccess(url: URL) -> BundleAccess {
+        guard url.scheme == "asset" else { return BundleAccess(url: url) }
+        urlBundlesLock.lock()
+        defer { urlBundlesLock.unlock() }
+        if let cached = urlBundles[url] {
+            return cached
+        }
+        let bundleAccess = BundleAccess(url: url)
+        urlBundles[url] = bundleAccess
+        return bundleAccess
     }
 
     private static let moduleBundlesLock = NSLock()
